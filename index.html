@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.hubapi.com;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Tolerance Questionnaire - WealthPro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+
+        .progress-container {
+            background: rgba(255,255,255,0.2);
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: white;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .question-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .question-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question {
+            margin-bottom: 30px;
+        }
+
+        .question h3 {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: #374151;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .option:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            transform: translateY(-2px);
+        }
+
+        .option.selected {
+            background: #ede9fe;
+            border-color: #8b5cf6;
+            transform: translateY(-2px);
+        }
+
+        .option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .option-text {
+            font-weight: 500;
+            color: #374151;
+            line-height: 1.5;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .question-counter {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .results-container {
+            display: none;
+            text-align: center;
+        }
+
+        .results-container.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .profile-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .profile-btn {
+            background: #f3f4f6;
+            color: #374151;
+            border: 2px solid #e5e7eb;
+        }
+
+        .profile-btn.active {
+            background: #4f46e5;
+            color: white;
+            border-color: #4f46e5;
+        }
+
+        .profile-btn:hover {
+            background: #e5e7eb;
+            transform: translateY(-2px);
+        }
+
+        .profile-btn.active:hover {
+            background: #4338ca;
+        }
+
+        .profile-results {
+            display: none;
+        }
+
+        .profile-results.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 20px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .risk-low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .risk-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .risk-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .chart-container {
+            margin: 30px 0;
+            background: #f9fafb;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .allocation-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .allocation-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .allocation-percentage {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .allocation-label {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .export-section {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn-export {
+            background: #059669;
+            color: white;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-export:hover {
+            background: #047857;
+        }
+
+        .joint-summary {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .partner-profiles {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .partner-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            min-width: 180px;
+        }
+
+        .partner-card h4 {
+            color: #374151;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .risk-badge-small {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .partner-score {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .partners-arrow {
+            font-size: 2rem;
+            color: #6b7280;
+            font-weight: bold;
+        }
+
+        .partner-input-section {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .input-field {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .input-field label {
+            display: block;
+            color: #374151;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .input-field input, .input-field select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .input-field input:focus, .input-field select:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .content {
+                padding: 30px 20px;
+            }
+            
+            .header {
+                padding: 25px 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .export-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        .welcome-screen {
+            text-align: center;
+        }
+
+        .welcome-screen h2 {
+            color: #374151;
+            margin-bottom: 20px;
+            font-size: 1.6rem;
+        }
+
+        .welcome-screen p {
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .features-list {
+            list-style: none;
+            text-align: left;
+            max-width: 400px;
+            margin: 0 auto 30px;
+        }
+
+        .features-list li {
+            padding: 8px 0;
+            color: #374151;
+            display: flex;
+            align-items: center;
+        }
+
+        .features-list li::before {
+            content: '✓';
+            background: #10b981;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="app-card">
+            <div class="header">
+                <h1>Risk Tolerance Assessment</h1>
+                <p>Discover your personalized investment risk profile in under 3 minutes</p>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+            </div>
+
+            <div class="content">
+                <!-- Welcome Screen -->
+                <div id="welcome" class="welcome-screen">
+                    <h2>Welcome to Your Investment Journey</h2>
+                    <p>This quick assessment will help us understand your investment preferences and create a personalized risk profile tailored just for you.</p>
+                    
+                    <ul class="features-list">
+                        <li>8 simple questions</li>
+                        <li>Takes less than 3 minutes</li>
+                        <li>Instant visual results</li>
+                        <li>Personalized recommendations</li>
+                    </ul>
+                    
+                    <button class="btn btn-primary" onclick="showClientForm()">Start Assessment</button>
+                </div>
+
+                <!-- Client Information Form -->
+                <div id="clientInfo" class="welcome-screen" style="display: none;">
+                    <h2>Your Contact Information</h2>
+                    <p>Please provide your details so we can save your risk profile to our system.</p>
+                    
+                    <form id="clientForm" style="max-width: 400px; margin: 0 auto; text-align: left;">
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #374151;">First Name *</label>
+                            <input type="text" id="clientFirstName" required 
+                                   style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem;">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #374151;">Last Name *</label>
+                            <input type="text" id="clientLastName" required 
+                                   style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem;">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #374151;">Email Address *</label>
+                            <input type="email" id="clientEmail" required 
+                                   style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem;">
+                        </div>
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #374151;">Phone (Optional)</label>
+                            <input type="tel" id="clientPhone" 
+                                   style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem;">
+                        </div>
+                        
+                        <div style="text-align: center; margin-top: 30px;">
+                            <button type="button" class="btn btn-primary" onclick="saveClientInfoAndProceed()">Continue to Assessment</button>
+                            <button type="button" class="btn btn-secondary" onclick="goBackToWelcome()" style="margin-left: 10px;">Back</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Question 1 -->
+                <div class="question-container" id="question1">
+                    <div class="question">
+                        <h3>What is your primary investment goal?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q1" value="1">
+                                <div class="option-text">Preserve capital with minimal risk</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q1" value="2">
+                                <div class="option-text">Generate steady income</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q1" value="3">
+                                <div class="option-text">Balance growth and income</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q1" value="4">
+                                <div class="option-text">Maximize long-term growth</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="question-container" id="question2">
+                    <div class="question">
+                        <h3>What is your investment time horizon?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q2" value="1">
+                                <div class="option-text">Less than 2 years</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q2" value="2">
+                                <div class="option-text">2-5 years</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q2" value="3">
+                                <div class="option-text">5-10 years</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q2" value="4">
+                                <div class="option-text">More than 10 years</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 3 -->
+                <div class="question-container" id="question3">
+                    <div class="question">
+                        <h3>How would you react if your portfolio lost 20% of its value in one year?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q3" value="1">
+                                <div class="option-text">Sell everything immediately</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q3" value="2">
+                                <div class="option-text">Sell some investments</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q3" value="3">
+                                <div class="option-text">Hold and wait for recovery</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q3" value="4">
+                                <div class="option-text">Buy more at lower prices</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 4 -->
+                <div class="question-container" id="question4">
+                    <div class="question">
+                        <h3>How stable is your income?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q4" value="1">
+                                <div class="option-text">Very unstable/irregular</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q4" value="2">
+                                <div class="option-text">Somewhat unstable</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q4" value="3">
+                                <div class="option-text">Fairly stable</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q4" value="4">
+                                <div class="option-text">Very stable/guaranteed</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 5 -->
+                <div class="question-container" id="question5">
+                    <div class="question">
+                        <h3>What percentage of your total assets are you planning to invest?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q5" value="1">
+                                <div class="option-text">Less than 25%</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q5" value="2">
+                                <div class="option-text">25% - 50%</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q5" value="3">
+                                <div class="option-text">50% - 75%</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q5" value="4">
+                                <div class="option-text">More than 75%</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 6 -->
+                <div class="question-container" id="question6">
+                    <div class="question">
+                        <h3>How much investment experience do you have?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q6" value="1">
+                                <div class="option-text">None - I'm a beginner</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q6" value="2">
+                                <div class="option-text">Limited - basic knowledge</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q6" value="3">
+                                <div class="option-text">Moderate - some experience</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q6" value="4">
+                                <div class="option-text">Extensive - very experienced</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 7 -->
+                <div class="question-container" id="question7">
+                    <div class="question">
+                        <h3>When do you expect to need access to this money?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q7" value="1">
+                                <div class="option-text">Within 1 year</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q7" value="2">
+                                <div class="option-text">1-3 years</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q7" value="3">
+                                <div class="option-text">3-10 years</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q7" value="4">
+                                <div class="option-text">More than 10 years</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 8 -->
+                <div class="question-container" id="question8">
+                    <div class="question">
+                        <h3>Which statement best describes your attitude toward risk?</h3>
+                        <div class="options">
+                            <label class="option">
+                                <input type="radio" name="q8" value="1">
+                                <div class="option-text">I prefer certainty and avoid risk</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q8" value="2">
+                                <div class="option-text">I'm willing to accept some risk for better returns</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q8" value="3">
+                                <div class="option-text">I'm comfortable with moderate risk</div>
+                            </label>
+                            <label class="option">
+                                <input type="radio" name="q8" value="4">
+                                <div class="option-text">I'm willing to take high risk for high returns</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div class="results-container" id="results">
+                    <div class="profile-selector">
+                        <button class="btn btn-secondary profile-btn active" id="user1Btn" onclick="showUser1Profile()">Your Profile</button>
+                        <button class="btn btn-secondary profile-btn" id="user2Btn" onclick="showUser2Profile()" style="display:none;">Partner's Profile</button>
+                        <button class="btn btn-secondary profile-btn" id="jointBtn" onclick="showJointProfile()" style="display:none;">Joint Profile</button>
+                        <button class="btn btn-primary" id="addPartnerBtn" onclick="addPartner()">+ Add Partner</button>
+                    </div>
+
+                    <!-- User 1 Results -->
+                    <div id="user1Results" class="profile-results active">
+                        <h2>Your Personal Risk Profile</h2>
+                        <div id="user1RiskBadge" class="risk-badge"></div>
+                        <p id="user1RiskDescription"></p>
+                        
+                        <div class="chart-container">
+                            <h3>Your Recommended Asset Allocation</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="user1AllocationChart"></canvas>
+                            </div>
+                            <div class="allocation-details" id="user1AllocationDetails"></div>
+                        </div>
+                    </div>
+
+                    <!-- User 2 Results -->
+                    <div id="user2Results" class="profile-results">
+                        <h2 id="user2Title">Partner's Risk Profile</h2>
+                        <div id="user2RiskBadge" class="risk-badge"></div>
+                        <p id="user2RiskDescription"></p>
+                        
+                        <div class="chart-container">
+                            <h3 id="user2ChartTitle">Partner's Recommended Asset Allocation</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="user2AllocationChart"></canvas>
+                            </div>
+                            <div class="allocation-details" id="user2AllocationDetails"></div>
+                        </div>
+                    </div>
+
+                    <!-- Joint Results -->
+                    <div id="jointResults" class="profile-results">
+                        <h2>Joint Risk Profile</h2>
+                        <div class="joint-summary">
+                            <div class="partner-profiles">
+                                <div class="partner-card">
+                                    <h4 id="partner1Name">Partner 1</h4>
+                                    <div id="partner1Badge" class="risk-badge-small"></div>
+                                    <p id="partner1Score" class="partner-score"></p>
+                                </div>
+                                <div class="partners-arrow">→</div>
+                                <div class="partner-card">
+                                    <h4 id="partner2Name">Partner 2</h4>
+                                    <div id="partner2Badge" class="risk-badge-small"></div>
+                                    <p id="partner2Score" class="partner-score"></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="jointRiskBadge" class="risk-badge"></div>
+                        <p id="jointRiskDescription"></p>
+                        
+                        <div class="chart-container">
+                            <h3>Combined Recommended Asset Allocation</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="jointAllocationChart"></canvas>
+                            </div>
+                            <div class="allocation-details" id="jointAllocationDetails"></div>
+                        </div>
+                    </div>
+
+                    <div class="export-section">
+                        <h3>Save Your Results</h3>
+                        <p>Save your risk profile to our CRM system or download for your records.</p>
+                        <div class="export-buttons">
+                            <button class="btn btn-export" onclick="exportToHubSpot()" style="background: #ff7a59;">💾 Save to CRM</button>
+                            <button class="btn btn-export" onclick="exportToCRM('csv')">📄 Download CSV</button>
+                            <button class="btn btn-export" onclick="exportToCRM('json')">📋 Download JSON</button>
+                        </div>
+                    </div>
+
+                    <div class="navigation">
+                        <button class="btn btn-secondary" onclick="restartQuestionnaire()">Take Again</button>
+                        <button class="btn btn-primary" onclick="scheduleConsultation()">Schedule Consultation</button>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation" id="navigation" style="display: none;">
+                    <button class="btn btn-secondary" id="prevBtn" onclick="previousQuestion()">Previous</button>
+                    <span class="question-counter" id="questionCounter">Question 1 of 8</span>
+                    <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentQuestion = 0;
+        let totalQuestions = 8;
+        let answers = {};
+        let partnerAnswers = {};
+        let user1Chart = null;
+        let user2Chart = null;
+        let jointChart = null;
+        let hasPartner = false;
+        let currentProfile = 'user1';
+        let isPartnerAssessment = false;
+        let partnerName = '';
+        let clientData = {};
+
+        // Show client information form
+        function showClientForm() {
+            document.getElementById('welcome').style.display = 'none';
+            document.getElementById('clientInfo').style.display = 'block';
+        }
+
+        // Go back to welcome screen
+        function goBackToWelcome() {
+            document.getElementById('clientInfo').style.display = 'none';
+            document.getElementById('welcome').style.display = 'block';
+        }
+
+        // Save client information and start questionnaire
+        function saveClientInfoAndProceed() {
+            // Get form values
+            const firstName = document.getElementById('clientFirstName').value.trim();
+            const lastName = document.getElementById('clientLastName').value.trim();
+            const email = document.getElementById('clientEmail').value.trim();
+            const phone = document.getElementById('clientPhone').value.trim();
+
+            // Validate required fields
+            if (!firstName || !lastName || !email) {
+                alert('Please fill in all required fields (First Name, Last Name, and Email).');
+                return;
+            }
+
+            // Validate email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                alert('Please enter a valid email address.');
+                return;
+            }
+
+            // Store client data globally
+            clientData = {
+                firstName: firstName,
+                lastName: lastName,
+                email: email,
+                phone: phone
+            };
+
+            // Hide client form and start questionnaire
+            document.getElementById('clientInfo').style.display = 'none';
+            startQuestionnaire();
+        }
+
+        // Start questionnaire
+        function startQuestionnaire() {
+            document.getElementById('welcome').style.display = 'none';
+            currentQuestion = 1;
+            showQuestion(currentQuestion);
+            document.getElementById('navigation').style.display = 'flex';
+            updateProgress();
+        }
+
+        // Show specific question
+        function showQuestion(questionNum) {
+            for (let i = 1; i <= totalQuestions; i++) {
+                document.getElementById('question' + i).classList.remove('active');
+            }
+            
+            document.getElementById('question' + questionNum).classList.add('active');
+            document.getElementById('questionCounter').textContent = `Question ${questionNum} of ${totalQuestions}`;
+            document.getElementById('prevBtn').style.display = questionNum === 1 ? 'none' : 'inline-block';
+            document.getElementById('nextBtn').textContent = questionNum === totalQuestions ? 'View Results' : 'Next';
+        }
+
+        // Navigation functions
+        function nextQuestion() {
+            const currentAnswer = document.querySelector(`input[name="q${currentQuestion}"]:checked`);
+            if (!currentAnswer) {
+                alert('Please select an answer before continuing.');
+                return;
+            }
+
+            if (isPartnerAssessment) {
+                partnerAnswers[`q${currentQuestion}`] = parseInt(currentAnswer.value);
+            } else {
+                answers[`q${currentQuestion}`] = parseInt(currentAnswer.value);
+            }
+
+            if (currentQuestion < totalQuestions) {
+                currentQuestion++;
+                showQuestion(currentQuestion);
+                updateProgress();
+            } else {
+                showResults();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 1) {
+                currentQuestion--;
+                showQuestion(currentQuestion);
+                updateProgress();
+            }
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion - 1) / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        // Show results
+        function showResults() {
+            for (let i = 1; i <= totalQuestions; i++) {
+                document.getElementById('question' + i).classList.remove('active');
+            }
+            document.getElementById('navigation').style.display = 'none';
+            
+            const currentAnswers = isPartnerAssessment ? partnerAnswers : answers;
+            const totalScore = Object.values(currentAnswers).reduce((sum, value) => sum + value, 0);
+            const riskData = calculateRiskLevel(totalScore);
+            
+            if (isPartnerAssessment) {
+                // Partner completed assessment
+                hasPartner = true;
+                isPartnerAssessment = false;
+                
+                document.querySelector('.header h1').textContent = 'Risk Tolerance Assessment';
+                document.querySelector('.header p').textContent = 'Discover your personalized investment risk profile in under 3 minutes';
+                
+                alert(`${partnerName}'s assessment is complete! Their risk profile is ${riskData.level}. Returning to your results...`);
+                
+                document.getElementById('results').classList.add('active');
+                document.getElementById('user2Btn').style.display = 'inline-block';
+                document.getElementById('jointBtn').style.display = 'inline-block';
+                document.getElementById('addPartnerBtn').style.display = 'none';
+                
+                document.getElementById('partner1Name').textContent = 'You';
+                document.getElementById('partner2Name').textContent = partnerName;
+                document.getElementById('user2Title').textContent = `${partnerName}'s Risk Profile`;
+                document.getElementById('user2ChartTitle').textContent = `${partnerName}'s Recommended Asset Allocation`;
+                
+                createUser2Profile();
+                showUser1Profile();
+                document.getElementById('progressBar').style.width = '100%';
+                return;
+            }
+            
+            // Individual results
+            document.getElementById('user1RiskBadge').textContent = riskData.level + ' Investor';
+            document.getElementById('user1RiskBadge').className = 'risk-badge ' + riskData.class;
+            document.getElementById('user1RiskDescription').textContent = getRiskDescription(riskData.level);
+            
+            createUser1Chart(riskData.allocation);
+            document.getElementById('results').classList.add('active');
+            document.getElementById('progressBar').style.width = '100%';
+        }
+
+        // Calculate risk level
+        function calculateRiskLevel(totalScore) {
+            const maxScore = totalQuestions * 4;
+            const scorePercentage = (totalScore / maxScore) * 100;
+            
+            if (scorePercentage <= 40) {
+                return {
+                    level: 'Conservative',
+                    class: 'risk-low',
+                    allocation: { equities: 25, bonds: 60, cash: 10, alternatives: 5 }
+                };
+            } else if (scorePercentage <= 70) {
+                return {
+                    level: 'Moderate',
+                    class: 'risk-medium',
+                    allocation: { equities: 50, bonds: 35, cash: 10, alternatives: 5 }
+                };
+            } else {
+                return {
+                    level: 'Aggressive',
+                    class: 'risk-high',
+                    allocation: { equities: 70, bonds: 20, cash: 5, alternatives: 5 }
+                };
+            }
+        }
+
+        // Risk descriptions
+        function getRiskDescription(riskLevel) {
+            const descriptions = {
+                'Conservative': 'You prefer stability and capital preservation. Your portfolio focuses on lower-risk investments with steady, predictable returns.',
+                'Moderate': 'You seek a balance between growth and security. Your portfolio combines growth opportunities with stable investments.',
+                'Aggressive': 'You\'re comfortable with higher risk for potentially higher returns. Your portfolio emphasizes growth-oriented investments.'
+            };
+            return descriptions[riskLevel];
+        }
+
+        // Profile navigation
+        function showUser1Profile() {
+            currentProfile = 'user1';
+            document.getElementById('user1Results').classList.add('active');
+            document.getElementById('user2Results').classList.remove('active');
+            document.getElementById('jointResults').classList.remove('active');
+            document.getElementById('user1Btn').classList.add('active');
+            document.getElementById('user2Btn').classList.remove('active');
+            document.getElementById('jointBtn').classList.remove('active');
+        }
+
+        function showUser2Profile() {
+            if (!hasPartner) return;
+            currentProfile = 'user2';
+            document.getElementById('user1Results').classList.remove('active');
+            document.getElementById('user2Results').classList.add('active');
+            document.getElementById('jointResults').classList.remove('active');
+            document.getElementById('user1Btn').classList.remove('active');
+            document.getElementById('user2Btn').classList.add('active');
+            document.getElementById('jointBtn').classList.remove('active');
+        }
+
+        function showJointProfile() {
+            if (!hasPartner) return;
+            currentProfile = 'joint';
+            document.getElementById('user1Results').classList.remove('active');
+            document.getElementById('user2Results').classList.remove('active');
+            document.getElementById('jointResults').classList.add('active');
+            document.getElementById('user1Btn').classList.remove('active');
+            document.getElementById('user2Btn').classList.remove('active');
+            document.getElementById('jointBtn').classList.add('active');
+            calculateJointProfile();
+        }
+
+        // Chart creation
+        function createUser1Chart(allocation) {
+            const canvas = document.getElementById('user1AllocationChart');
+            if (!canvas) return;
+            
+            if (user1Chart) user1Chart.destroy();
+            
+            user1Chart = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Equities', 'Bonds', 'Cash', 'Alternatives'],
+                    datasets: [{
+                        data: [allocation.equities, allocation.bonds, allocation.cash, allocation.alternatives],
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 20, usePointStyle: true }
+                        }
+                    }
+                }
+            });
+            
+            updateAllocationDetails('user1AllocationDetails', allocation);
+        }
+
+        function createUser2Chart(allocation) {
+            const canvas = document.getElementById('user2AllocationChart');
+            if (!canvas) return;
+            
+            if (user2Chart) user2Chart.destroy();
+            
+            user2Chart = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Equities', 'Bonds', 'Cash', 'Alternatives'],
+                    datasets: [{
+                        data: [allocation.equities, allocation.bonds, allocation.cash, allocation.alternatives],
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 20, usePointStyle: true }
+                        }
+                    }
+                }
+            });
+            
+            updateAllocationDetails('user2AllocationDetails', allocation);
+        }
+
+        function createJointChart(allocation) {
+            const canvas = document.getElementById('jointAllocationChart');
+            if (!canvas) return;
+            
+            if (jointChart) jointChart.destroy();
+            
+            jointChart = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Equities', 'Bonds', 'Cash', 'Alternatives'],
+                    datasets: [{
+                        data: [allocation.equities, allocation.bonds, allocation.cash, allocation.alternatives],
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 20, usePointStyle: true }
+                        }
+                    }
+                }
+            });
+            
+            updateAllocationDetails('jointAllocationDetails', allocation);
+        }
+
+        function updateAllocationDetails(containerId, allocation) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            
+            container.innerHTML = `
+                <div class="allocation-item">
+                    <div class="allocation-percentage">${allocation.equities}%</div>
+                    <div class="allocation-label">Equities</div>
+                </div>
+                <div class="allocation-item">
+                    <div class="allocation-percentage">${allocation.bonds}%</div>
+                    <div class="allocation-label">Bonds</div>
+                </div>
+                <div class="allocation-item">
+                    <div class="allocation-percentage">${allocation.cash}%</div>
+                    <div class="allocation-label">Cash</div>
+                </div>
+                <div class="allocation-item">
+                    <div class="allocation-percentage">${allocation.alternatives}%</div>
+                    <div class="allocation-label">Alternatives</div>
+                </div>
+            `;
+        }
+
+        // Partner functions
+        function addPartner() {
+            const partnerSection = document.createElement('div');
+            partnerSection.className = 'partner-input-section';
+            partnerSection.innerHTML = `
+                <h3>Add Your Partner's Information</h3>
+                <p>Your partner can take the full assessment or provide their basic risk preference.</p>
+                
+                <div class="input-group">
+                    <div class="input-field">
+                        <label for="partnerName">Partner's Name</label>
+                        <input type="text" id="partnerName" placeholder="Enter partner's name">
+                    </div>
+                    <div class="input-field">
+                        <label for="partnerOption">Assessment Option</label>
+                        <select id="partnerOption" onchange="togglePartnerAssessment()">
+                            <option value="quick">Quick Risk Assessment</option>
+                            <option value="full">Full Questionnaire</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="quickAssessment">
+                    <div class="input-field">
+                        <label for="partnerRisk">Partner's Risk Tolerance</label>
+                        <select id="partnerRisk">
+                            <option value="1">Conservative (Low Risk)</option>
+                            <option value="2">Moderate (Medium Risk)</option>
+                            <option value="3">Aggressive (High Risk)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="processPartnerInfo()">Add Partner Profile</button>
+                    <button class="btn btn-secondary" onclick="cancelPartnerAdd()" style="margin-left: 10px;">Cancel</button>
+                </div>
+            `;
+            
+            document.getElementById('user1Results').appendChild(partnerSection);
+            document.getElementById('addPartnerBtn').style.display = 'none';
+        }
+
+        function togglePartnerAssessment() {
+            const option = document.getElementById('partnerOption').value;
+            const quickAssessment = document.getElementById('quickAssessment');
+            
+            if (option === 'full') {
+                quickAssessment.innerHTML = `
+                    <p style="color: #6b7280; font-style: italic; margin-top: 10px;">
+                        Your partner will complete the full 8-question assessment. 
+                        <a href="#" onclick="startPartnerQuestionnaire()" style="color: #4f46e5;">Start Partner Assessment</a>
+                    </p>
+                `;
+            } else {
+                quickAssessment.innerHTML = `
+                    <div class="input-field">
+                        <label for="partnerRisk">Partner's Risk Tolerance</label>
+                        <select id="partnerRisk">
+                            <option value="1">Conservative (Low Risk)</option>
+                            <option value="2">Moderate (Medium Risk)</option>
+                            <option value="3">Aggressive (High Risk)</option>
+                        </select>
+                    </div>
+                `;
+            }
+        }
+
+        function processPartnerInfo() {
+            const partnerNameInput = document.getElementById('partnerName');
+            const partnerOption = document.getElementById('partnerOption').value;
+            
+            if (!partnerNameInput?.value) {
+                alert('Please enter your partner\'s name.');
+                return;
+            }
+            
+            partnerName = partnerNameInput.value;
+            
+            if (partnerOption === 'full') {
+                startPartnerQuestionnaire();
+                return;
+            }
+            
+            const partnerRisk = document.getElementById('partnerRisk')?.value;
+            if (!partnerRisk) {
+                alert('Please select your partner\'s risk tolerance.');
+                return;
+            }
+            
+            hasPartner = true;
+            partnerAnswers = generatePartnerAnswers(parseInt(partnerRisk));
+            
+            document.querySelector('.partner-input-section').remove();
+            document.getElementById('user2Btn').style.display = 'inline-block';
+            document.getElementById('jointBtn').style.display = 'inline-block';
+            document.getElementById('addPartnerBtn').style.display = 'none';
+            
+            document.getElementById('partner1Name').textContent = 'You';
+            document.getElementById('partner2Name').textContent = partnerName;
+            document.getElementById('user2Title').textContent = `${partnerName}'s Risk Profile`;
+            document.getElementById('user2ChartTitle').textContent = `${partnerName}'s Recommended Asset Allocation`;
+            
+            createUser2Profile();
+            alert(`${partnerName}'s profile has been added! You can now view your joint risk profile.`);
+        }
+
+        function startPartnerQuestionnaire() {
+            const partnerNameInput = document.getElementById('partnerName');
+            if (!partnerNameInput?.value) {
+                alert('Please enter your partner\'s name first.');
+                return;
+            }
+            
+            partnerName = partnerNameInput.value;
+            isPartnerAssessment = true;
+            
+            document.querySelector('.partner-input-section')?.remove();
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('navigation').style.display = 'flex';
+            
+            currentQuestion = 1;
+            document.querySelector('.header h1').textContent = `${partnerName}'s Risk Assessment`;
+            document.querySelector('.header p').textContent = `${partnerName}, please complete this assessment to create your joint profile`;
+            
+            document.getElementById('progressBar').style.width = '0%';
+            showQuestion(currentQuestion);
+            updateProgress();
+            
+            // Clear selections
+            document.querySelectorAll('input[type="radio"]').forEach(input => {
+                input.checked = false;
+            });
+            document.querySelectorAll('.option').forEach(option => {
+                option.classList.remove('selected');
+            });
+        }
+
+        function generatePartnerAnswers(riskLevel) {
+            const baseAnswers = {
+                1: { q1: 1, q2: 1, q3: 1, q4: 2, q5: 1, q6: 1, q7: 1, q8: 1 },
+                2: { q1: 2, q2: 2, q3: 2, q4: 3, q5: 2, q6: 2, q7: 2, q8: 2 },
+                3: { q1: 4, q2: 4, q3: 4, q4: 3, q5: 3, q6: 3, q7: 4, q8: 4 }
+            };
+            return baseAnswers[riskLevel];
+        }
+
+        function cancelPartnerAdd() {
+            document.querySelector('.partner-input-section')?.remove();
+            document.getElementById('addPartnerBtn').style.display = 'inline-block';
+        }
+
+        function createUser2Profile() {
+            const partnerScore = Object.values(partnerAnswers).reduce((sum, value) => sum + value, 0);
+            const partnerRisk = calculateRiskLevel(partnerScore);
+            
+            document.getElementById('user2RiskBadge').textContent = partnerRisk.level + ' Investor';
+            document.getElementById('user2RiskBadge').className = 'risk-badge ' + partnerRisk.class;
+            document.getElementById('user2RiskDescription').textContent = getRiskDescription(partnerRisk.level);
+            
+            createUser2Chart(partnerRisk.allocation);
+        }
+
+        function calculateJointProfile() {
+            const userScore = Object.values(answers).reduce((sum, value) => sum + value, 0);
+            const partnerScore = Object.values(partnerAnswers).reduce((sum, value) => sum + value, 0);
+            
+            const userRisk = calculateRiskLevel(userScore);
+            const partnerRisk = calculateRiskLevel(partnerScore);
+            const avgScore = Math.round((userScore + partnerScore) / 2);
+            const jointRisk = calculateRiskLevel(avgScore);
+            
+            // Update partner badges
+            document.getElementById('partner1Badge').textContent = userRisk.level;
+            document.getElementById('partner1Badge').className = 'risk-badge-small ' + userRisk.class;
+            document.getElementById('partner1Score').textContent = `Score: ${userScore}/${totalQuestions * 4}`;
+            
+            document.getElementById('partner2Badge').textContent = partnerRisk.level;
+            document.getElementById('partner2Badge').className = 'risk-badge-small ' + partnerRisk.class;
+            document.getElementById('partner2Score').textContent = `Score: ${partnerScore}/${totalQuestions * 4}`;
+            
+            // Update joint risk
+            document.getElementById('jointRiskBadge').textContent = jointRisk.level + ' Joint Profile';
+            document.getElementById('jointRiskBadge').className = 'risk-badge ' + jointRisk.class;
+            document.getElementById('jointRiskDescription').textContent = 
+                `Based on both partners' preferences, your joint profile is ${jointRisk.level.toLowerCase()}. This balanced approach considers both of your risk tolerances.`;
+            
+            createJointChart(jointRisk.allocation);
+        }
+
+        // HubSpot Integration Configuration
+        const HUBSPOT_API_KEY = 'eu1-0db3-31a1-44e4-8e43-5cde5fbd4562'; 
+        const HUBSPOT_API_URL = 'https://api.hubapi.com/crm/v3/objects/contacts';
+
+        // Send data to HubSpot
+        async function sendToHubSpot(clientInfo, riskData) {
+            try {
+                const hubspotData = {
+                    properties: {
+                        email: clientInfo.email,
+                        firstname: clientInfo.firstName,
+                        lastname: clientInfo.lastName,
+                        phone: clientInfo.phone || '',
+                        risk_level: riskData.user1.riskLevel,
+                        risk_score: riskData.user1.totalScore,
+                        risk_assessment_date: new Date().toISOString().split('T')[0],
+                        equities_percentage: riskData.user1.recommendedAllocation.equities,
+                        bonds_percentage: riskData.user1.recommendedAllocation.bonds,
+                        cash_percentage: riskData.user1.recommendedAllocation.cash,
+                        alternatives_percentage: riskData.user1.recommendedAllocation.alternatives,
+                        partner_name: riskData.user2?.name || '',
+                        is_joint_profile: hasPartner ? 'Yes' : 'No'
+                    }
+                };
+
+                const response = await fetch(HUBSPOT_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${HUBSPOT_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(hubspotData)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('✅ Your risk profile has been saved to our CRM system!\n\nA financial advisor will contact you soon to discuss your personalized investment strategy.');
+                    console.log('Contact created with ID:', result.id);
+                    return result;
+                } else {
+                    const error = await response.json();
+                    console.error('HubSpot API Error:', error);
+                    throw new Error(error.message || 'Failed to save to CRM');
+                }
+            } catch (error) {
+                console.error('HubSpot integration error:', error);
+                alert('⚠️ There was an issue saving to our CRM system.\n\nDon\'t worry - your data has been downloaded locally instead. Please contact us directly to submit your risk profile.');
+                // Fallback to local download
+                downloadJSON(getCurrentProfileData());
+            }
+        }
+
+        // Export to HubSpot CRM
+        function exportToHubSpot() {
+            // Check if we have client data
+            if (!clientData.email) {
+                alert('❌ Missing client information.\n\nPlease restart the assessment to provide your contact details.');
+                return;
+            }
+
+            // Check if API key is configured
+            if (HUBSPOT_API_KEY === 'YOUR_API_KEY_HERE') {
+                alert('❌ CRM integration not configured.\n\nPlease contact support. Your data will be downloaded locally instead.');
+                downloadJSON(getCurrentProfileData());
+                return;
+            }
+
+        // Export functions (CSV/JSON downloads)
+        function exportToCRM(format) {
+            const data = getCurrentProfileData();
+            
+            if (format === 'csv') {
+                downloadCSV(data);
+            } else if (format === 'json') {
+                downloadJSON(data);
+            } else if (format === 'pdf') {
+                alert('PDF report generation would integrate with your document service.');
+            }
+        }
+            const data = getCurrentProfileData();
+            
+            if (format === 'csv') {
+                downloadCSV(data);
+            } else if (format === 'json') {
+                downloadJSON(data);
+            } else if (format === 'pdf') {
+                alert('PDF report generation would integrate with your document service.');
+            }
+        }
+
+        function getCurrentProfileData() {
+            const userScore = Object.values(answers).reduce((sum, value) => sum + value, 0);
+            const userRisk = calculateRiskLevel(userScore);
+            
+            let data = {
+                timestamp: new Date().toISOString(),
+                profileType: currentProfile,
+                user1: {
+                    riskLevel: userRisk.level,
+                    totalScore: userScore,
+                    answers: answers,
+                    recommendedAllocation: userRisk.allocation
+                }
+            };
+            
+            if (hasPartner) {
+                const partnerScore = Object.values(partnerAnswers).reduce((sum, value) => sum + value, 0);
+                const partnerRisk = calculateRiskLevel(partnerScore);
+                
+                data.user2 = {
+                    name: partnerName,
+                    riskLevel: partnerRisk.level,
+                    totalScore: partnerScore,
+                    answers: partnerAnswers,
+                    recommendedAllocation: partnerRisk.allocation
+                };
+                
+                if (currentProfile === 'joint') {
+                    const avgScore = Math.round((userScore + partnerScore) / 2);
+                    const jointRisk = calculateRiskLevel(avgScore);
+                    
+                    data.joint = {
+                        riskLevel: jointRisk.level,
+                        averageScore: avgScore,
+                        recommendedAllocation: jointRisk.allocation
+                    };
+                }
+            }
+            
+            return data;
+        }
+
+        function downloadCSV(data) {
+            let csv = 'Field,Value\n';
+            csv += `Timestamp,${data.timestamp}\n`;
+            csv += `Profile Type,${data.profileType}\n`;
+            csv += `User1 Risk Level,${data.user1.riskLevel}\n`;
+            csv += `User1 Score,${data.user1.totalScore}\n`;
+            csv += `User1 Equities %,${data.user1.recommendedAllocation.equities}\n`;
+            csv += `User1 Bonds %,${data.user1.recommendedAllocation.bonds}\n`;
+            csv += `User1 Cash %,${data.user1.recommendedAllocation.cash}\n`;
+            csv += `User1 Alternatives %,${data.user1.recommendedAllocation.alternatives}\n`;
+            
+            if (data.user2) {
+                csv += `User2 Name,${data.user2.name}\n`;
+                csv += `User2 Risk Level,${data.user2.riskLevel}\n`;
+                csv += `User2 Score,${data.user2.totalScore}\n`;
+                csv += `User2 Equities %,${data.user2.recommendedAllocation.equities}\n`;
+                csv += `User2 Bonds %,${data.user2.recommendedAllocation.bonds}\n`;
+                csv += `User2 Cash %,${data.user2.recommendedAllocation.cash}\n`;
+                csv += `User2 Alternatives %,${data.user2.recommendedAllocation.alternatives}\n`;
+            }
+            
+            if (data.joint) {
+                csv += `Joint Risk Level,${data.joint.riskLevel}\n`;
+                csv += `Joint Average Score,${data.joint.averageScore}\n`;
+                csv += `Joint Equities %,${data.joint.recommendedAllocation.equities}\n`;
+                csv += `Joint Bonds %,${data.joint.recommendedAllocation.bonds}\n`;
+                csv += `Joint Cash %,${data.joint.recommendedAllocation.cash}\n`;
+                csv += `Joint Alternatives %,${data.joint.recommendedAllocation.alternatives}\n`;
+            }
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'risk_assessment_results.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadJSON(data) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'risk_assessment_results.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Utility functions
+        function restartQuestionnaire() {
+            currentQuestion = 0;
+            answers = {};
+            partnerAnswers = {};
+            hasPartner = false;
+            currentProfile = 'user1';
+            isPartnerAssessment = false;
+            partnerName = '';
+            
+            document.querySelector('.header h1').textContent = 'Risk Tolerance Assessment';
+            document.querySelector('.header p').textContent = 'Discover your personalized investment risk profile in under 3 minutes';
+            
+            document.querySelectorAll('input[type="radio"]').forEach(input => {
+                input.checked = false;
+            });
+            document.querySelectorAll('.option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('navigation').style.display = 'none';
+            document.getElementById('welcome').style.display = 'block';
+            
+            document.getElementById('user2Btn').style.display = 'none';
+            document.getElementById('jointBtn').style.display = 'none';
+            document.getElementById('addPartnerBtn').style.display = 'inline-block';
+            showUser1Profile();
+        }
+
+        function scheduleConsultation() {
+            alert('This would integrate with your calendar booking system to schedule a consultation with a financial advisor.');
+        }
+
+        // Handle option selection
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const questionContainer = this.closest('.question-container');
+                    questionContainer.querySelectorAll('.option').forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    
+                    this.classList.add('selected');
+                    this.querySelector('input[type="radio"]').checked = true;
+                });
+            });
+        });
+    </script>
+</body>
+</html>
